@@ -28,11 +28,8 @@ export function cellsSql(list: string) {
 }
 
 export function seenSql(list: string, source: string, at: string) {
-  const domains = [...new Set(list.split(/?
-/).map((line) => orgDomain(line)).filter(Boolean))];
-  return domains.map((domain) => `INSERT OR IGNORE INTO "AgencySeen" ("domain","source","firstSeenAt") VALUES ('${domain}', '${source}', '${at}');`).join("
-") + "
-";
+  const domains = [...new Set(list.split(/\r?\n/).map((line) => orgDomain(line)).filter(Boolean))];
+  return domains.map((domain) => `INSERT OR IGNORE INTO "AgencySeen" ("domain","source","firstSeenAt") VALUES ('${domain}', '${source}', '${at}');`).join("\n") + "\n";
 }
 
 const [first, second] = process.argv.slice(2);
