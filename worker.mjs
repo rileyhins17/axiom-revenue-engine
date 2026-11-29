@@ -11,6 +11,7 @@ import { EmailMessage } from "cloudflare:email";
 import { setCloudflareBindings } from "./src/lib/cloudflare";
 import { clearServerEnvCache } from "./src/lib/env";
 import { runFccReplyCheckCron, runFccWeeklyNumbersCron } from "./src/lib/fcc-campaign-worker";
+import { runFinderCron } from "./src/lib/finder/finder-worker";
 import { runOutreachReplyCheckCron, runOutreachTestCron, runSendCron } from "./src/lib/outreach/outreach-worker";
 import { alertEmail, OWNER_ALERT_INBOXES, recordAndSelectAlerts, runHealthChecks } from "./src/lib/ops/health";
 
@@ -43,6 +44,9 @@ const worker = openNextWorkerModule;
 // campaigns first, then FCC. Each keeps its own Toronto send windows and weekdays, and they
 // share the inbox's daily amount and its 1-3 minute gap.
 const FCC_TICK_CRON = "* 14-19 * * *";
+// The Agency Finder's own schedule. Not in the live settings yet: nothing runs it until it is added
+// there and to scripts/check-safety-config.mjs, and FINDER_ENABLED is "true".
+const FINDER_CRON = "*/5 * * * *";
 
 export { BucketCachePurge, DOQueueHandler, DOShardedTagCache };
 
@@ -147,6 +151,12 @@ const exportedWorker = {
           })
           .catch((error) => console.error("[send-tick] failure:", error instanceof Error ? error.message : "unknown")),
       );
+      return;
+    }
+    if (controller?.cron === FINDER_CRON) {
+      ctx.waitUntil(runFinderCron(env)
+        .then((result) => console.log(JSON.stringify({ event: "agency_finder", ...result })))
+        .catch((error) => console.error("[agency-finder] failure:", error instanceof Error ? error.message : "unknown")));
       return;
     }
     console.warn(JSON.stringify({ event: "cron_unknown", cron: controller?.cron ?? null }));

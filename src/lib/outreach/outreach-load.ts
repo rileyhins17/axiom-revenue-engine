@@ -24,6 +24,8 @@ export type LoadInput = { campaign: string; name: string; csv: string; first?: s
 export type LoadContext = {
   loadedBy: string; now: Date; newId: () => string; mailingAddress: string | null | undefined;
   checkMail?: (domains: string[]) => Promise<MailServerCheck>;
+  /** Only for a caller that already looked up every domain (the Agency Finder): the screen keeps its own limit. */
+  domainLimit?: number;
 };
 export type LoadSample = { row: number; to: string; from: string; subject: string; text: string; followUp: { subject: string; text: string } | null };
 export type LoadResult =
@@ -71,8 +73,9 @@ export async function loadList(db: ProspectDb, input: LoadInput, context: LoadCo
   if (problems.length) return { ok: false, error: problems.join(" ") };
 
   const domains = [...new Set(table.rows.map((row) => (row.email ?? "").trim().toLowerCase()).filter((email) => EMAIL_PATTERN.test(email)).map(emailDomain))];
-  if (domains.length > SCREEN_DOMAIN_LIMIT) {
-    return { ok: false, error: `This list has ${domains.length} different email domains; the screen checks up to ${SCREEN_DOMAIN_LIMIT} at a time. Split it into smaller batches.` };
+  const domainLimit = context.checkMail && context.domainLimit ? context.domainLimit : SCREEN_DOMAIN_LIMIT;
+  if (domains.length > domainLimit) {
+    return { ok: false, error: `This list has ${domains.length} different email domains; the screen checks up to ${domainLimit} at a time. Split it into smaller batches.` };
   }
   const mail = await (context.checkMail ?? ((list: string[]) => checkMailServers(list)))(domains);
   if (mail.unreadable.length) return { ok: false, error: `Couldn't look up the mail servers of ${mail.unreadable.join(", ")}. Nothing was loaded; try again in a minute.` };
