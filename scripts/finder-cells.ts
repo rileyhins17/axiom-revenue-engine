@@ -3,8 +3,13 @@
  * Input: one place per line as "CA,Guelph, ON" or "US,Austin, TX".
  *   npx tsx scripts/finder-cells.ts outreach/finder-places.txt > outreach/finder-cells.sql
  * Re-running adds only new places, after the ones already there. Web design is left out on purpose.
+ *
+ * With --seen, the input is one domain or address per line, already emailed outside the engine:
+ *   npx tsx scripts/finder-cells.ts --seen outreach/emailed-domains.txt > outreach/finder-seen.sql
  */
 import { readFileSync } from "node:fs";
+
+import { orgDomain } from "../src/lib/finder/finder-domains";
 
 export const QUERIES = ["marketing agency", "branding agency", "advertising agency", "public relations firm", "social media marketing agency", "content marketing agency"];
 
@@ -22,4 +27,14 @@ export function cellsSql(list: string) {
     `INSERT OR IGNORE INTO "FinderCell" ("position","country","place","query") VALUES ((SELECT COALESCE(MAX("position"), -1) + 1 FROM "FinderCell"), ${text(country)}, ${text(place)}, ${text(query)});`)).join("\n") + "\n";
 }
 
-if (process.argv[2]) process.stdout.write(cellsSql(readFileSync(process.argv[2], "utf8")));
+export function seenSql(list: string, source: string, at: string) {
+  const domains = [...new Set(list.split(/?
+/).map((line) => orgDomain(line)).filter(Boolean))];
+  return domains.map((domain) => `INSERT OR IGNORE INTO "AgencySeen" ("domain","source","firstSeenAt") VALUES ('${domain}', '${source}', '${at}');`).join("
+") + "
+";
+}
+
+const [first, second] = process.argv.slice(2);
+if (first === "--seen" && second) process.stdout.write(seenSql(readFileSync(second, "utf8"), "emailed before the finder", new Date().toISOString()));
+else if (first) process.stdout.write(cellsSql(readFileSync(first, "utf8")));

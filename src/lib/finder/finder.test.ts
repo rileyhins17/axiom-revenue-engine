@@ -14,7 +14,7 @@ import { parseStepText, wordsVersion } from "@/lib/outreach/outreach-words";
 import type { ProspectDb } from "@/lib/revenue-engine/engine-prospects-d1";
 import { applyEngineSchema } from "@/lib/revenue-engine/test-support/engine-schema";
 
-import { cellsSql } from "../../../scripts/finder-cells";
+import { cellsSql, seenSql } from "../../../scripts/finder-cells";
 
 // Wed Dec 2, 2026, 9:00 am Toronto. Every fixture is invented.
 const NOW = new Date("2026-12-02T14:00:00Z");
@@ -223,4 +223,16 @@ test("catch-all addresses stay within 15% of a batch", () => {
   const batch = pickBatch([...Array.from({ length: 17 }, (_, i) => row(i, "ok")), ...Array.from({ length: 20 }, (_, i) => row(100 + i, "catch_all"))], 100);
   assert.equal(batch.filter((r) => r.addressCheck === "catch_all").length, 3);
   assert.equal(batch.length, 20);
+});
+
+test("domains emailed before the finder are loaded once, one per business", () => {
+  const { raw } = database();
+  const sql = seenSql("hello@www.studio.example
+studio.example
+
+bad line
+", "test", "2026-12-02");
+  raw.exec(sql);
+  raw.exec(sql);
+  assert.deepEqual(raw.prepare(`SELECT "domain" FROM "AgencySeen"`).all(), [{ domain: "studio.example" }]);
 });
