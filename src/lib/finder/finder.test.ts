@@ -227,11 +227,7 @@ test("catch-all addresses stay within 15% of a batch", () => {
 
 test("domains emailed before the finder are loaded once, one per business", () => {
   const { raw } = database();
-  const sql = seenSql("hello@www.studio.example
-studio.example
-
-bad line
-", "test", "2026-12-02");
+  const sql = seenSql("hello@www.studio.example\nstudio.example\n\nbad line\n", "test", "2026-12-02");
   raw.exec(sql);
   raw.exec(sql);
   assert.deepEqual(raw.prepare(`SELECT "domain" FROM "AgencySeen"`).all(), [{ domain: "studio.example" }]);
