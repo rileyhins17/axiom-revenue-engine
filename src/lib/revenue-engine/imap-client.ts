@@ -13,7 +13,8 @@ export type ImapMailbox = { name: string; flags: string[] };
 export type ImapFetched = { uid: number; sections: Record<string, string> };
 export type ImapSession = {
   listMailboxes(): Promise<ImapMailbox[]>;
-  examine(mailbox: string): Promise<void>;
+  /** Also gives the folder's UIDVALIDITY, when the server says it. */
+  examine(mailbox: string): Promise<void | { uidValidity: number | null }>;
   search(criteria: string): Promise<number[]>;
   /** SEARCH that returns UIDs, which stay valid for the whole session. */
   uidSearch(criteria: string): Promise<number[]>;
@@ -138,7 +139,9 @@ export async function openImap(stream: ImapStream, auth: ImapAuth): Promise<Imap
       });
     },
     async examine(mailbox) {
-      await command(`EXAMINE ${imapQuote(mailbox)}`);
+      const lines = await command(`EXAMINE ${imapQuote(mailbox)}`);
+      const validity = lines.map((line) => /\[UIDVALIDITY (\d+)\]/i.exec(line)?.[1]).find(Boolean);
+      return { uidValidity: validity ? Number(validity) : null };
     },
     async search(criteria) {
       if (/[\r\n]/.test(criteria)) throw new Error("IMAP search contains a line break");

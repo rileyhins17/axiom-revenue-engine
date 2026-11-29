@@ -273,7 +273,7 @@ function htmlToText(html: string) {
 }
 
 /** The readable text of a (possibly cut-off) message body, preferring its plain-text part. */
-function plainText(contentType: string, encoding: string, body: string, depth = 0): string {
+export function plainText(contentType: string, encoding: string, body: string, depth = 0): string {
   const boundary = /boundary="?([^";\s]+)"?/i.exec(contentType)?.[1];
   if (/^multipart\//i.test(contentType) && boundary && depth < 3) {
     const parts = body.split(`--${boundary}`).slice(1).filter((part) => !part.startsWith("--")).map((part) => {

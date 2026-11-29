@@ -6,7 +6,7 @@ export const ENGINE_MIGRATIONS = [
   "0079_connected_caller.sql", "0080_health_alerts.sql", "0081_cloud_discovery.sql", "0082_caller_contact_edits.sql", "0083_wider_market.sql", "0084_site_check.sql", "0085_phone_quality.sql",
   "0086_fcc_campaign_contacts.sql", "0087_fcc_second_sender.sql", "0088_fcc_day7_follow_up.sql", "0089_outreach_campaigns.sql", "0090_outreach_batch_words.sql",
   "0091_outreach_reply_marks.sql", "0092_engine_connector_keys.sql",
-  "0093_agency_finder.sql",
+  "0093_agency_finder.sql", "0094_one_inbox.sql",
 ] as const;
 
 type Exec = { exec(sql: string): unknown };
